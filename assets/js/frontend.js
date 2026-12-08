@@ -22,8 +22,7 @@ jQuery(document).ready(function($) {
         // Add accessibility features
         enhanceAccessibility();
         
-        // Add mobile menu toggle for long menus
-        addMobileMenuToggle();
+        // Render the complete menu at every viewport width.
     }
     
     // Smooth scrolling for menu navigation
@@ -135,43 +134,6 @@ jQuery(document).ready(function($) {
             });
         });
     }
-    
-    // Add mobile menu toggle for long menus
-    function addMobileMenuToggle() {
-        if ($(window).width() <= 768) {
-            $('.menumatic-menu').each(function() {
-                var $menu = $(this);
-                var sections = $menu.find('.menu-section');
-                
-                if (sections.length > 3) {
-                    var $toggleButton = $('<button class="mobile-menu-toggle">Show All Sections</button>');
-                    $menu.prepend($toggleButton);
-                    
-                    // Initially hide sections beyond the first 2
-                    sections.slice(2).hide();
-                    
-                    $toggleButton.on('click', function() {
-                        var hiddenSections = sections.slice(2).filter(':hidden');
-                        
-                        if (hiddenSections.length > 0) {
-                            hiddenSections.slideDown();
-                            $(this).text('Show Less');
-                        } else {
-                            sections.slice(2).slideUp();
-                            $(this).text('Show All Sections');
-                        }
-                    });
-                }
-            });
-        }
-    }
-    
-    // Responsive adjustments
-    $(window).on('resize', function() {
-        // Reinitialize mobile features on resize
-        $('.mobile-menu-toggle').remove();
-        addMobileMenuToggle();
-    });
     
     // Add smooth animations
     $('.menu-item').hover(
