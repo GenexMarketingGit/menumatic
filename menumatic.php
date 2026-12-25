@@ -3,7 +3,7 @@
  * Plugin Name: MenuMatic
  * Plugin URI: https://github.com/lancesmith/menumatic
  * Description: Transform menu photos into beautiful, responsive HTML menus using OpenAI GPT-5.4 vision AI.
- * Version: 1.0.3
+ * Version: 1.0.4
  * Update URI: https://github.com/GenexMarketingGit/menumatic
  * Author: Lance Smith
  * Author URI: https://lancesmith.cc
@@ -28,7 +28,7 @@ MenuMatic_Github_Updates::hooks( __FILE__ );
 
 
 // Define plugin constants
-define('MENUMATIC_VERSION', '1.0.3');
+define('MENUMATIC_VERSION', '1.0.4');
 define('MENUMATIC_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('MENUMATIC_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('MENUMATIC_PLUGIN_FILE', __FILE__);

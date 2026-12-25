@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
 global $wpdb;
 $table_name = $wpdb->prefix . MENUMATIC_TABLE_NAME;
 $total_menus = $wpdb->get_var("SELECT COUNT(*) FROM $table_name WHERE status = 'active'");
-$recent_menus = $wpdb->get_results("SELECT * FROM $table_name WHERE status = 'active' ORDER BY created_at DESC LIMIT 5");
+$recent_menus = $wpdb->get_results("SELECT id, title, created_at FROM $table_name WHERE status = 'active' ORDER BY created_at DESC LIMIT 5");
 
 // Check if the selected AI provider is configured
 $settings = $this->get_settings();

@@ -111,6 +111,9 @@ class MenuMatic_OpenAI_API {
             
             $width = $image_info[0];
             $height = $image_info[1];
+            if ($width < 1 || $height < 1 || $width > 20000 || $height > 20000 || $width * $height > 80000000) {
+                throw new Exception('Image dimensions are too large. Maximum: 80 megapixels and 20,000 pixels per side.');
+            }
             $aspect_ratio = $height / $width;
             $file_size_mb = $file_size / (1024 * 1024);
             
@@ -221,6 +224,7 @@ class MenuMatic_OpenAI_API {
      * Process menu image using chunking approach with secondary validation
      */
     private function process_menu_with_chunking($image_path, $options = array()) {
+        $chunks = [];
         try {
             error_log('MenuMatic: Starting chunked processing for large menu');
             
@@ -228,12 +232,6 @@ class MenuMatic_OpenAI_API {
             $chunks = $this->create_image_chunks($image_path);
             if (is_wp_error($chunks)) {
                 error_log('MenuMatic: Chunking failed: ' . $chunks->get_error_message());
-                
-                // If chunking fails due to memory constraints, fall back to enhanced processing
-                if ($chunks->get_error_code() === 'memory_error') {
-                    error_log('MenuMatic: Falling back to enhanced processing due to memory constraints');
-                    return $this->process_long_menu_image($image_path, $options);
-                }
                 
                 throw new Exception($chunks->get_error_message());
             }
@@ -263,12 +261,9 @@ class MenuMatic_OpenAI_API {
                 }
             }
             
-            // Clean up chunk files
-            foreach ($chunks as $chunk_path) {
-                if (file_exists($chunk_path)) {
-                    @unlink($chunk_path);
-                }
-            }
+            // Release temporary images before the validation request.
+            $this->cleanup_chunks($chunks);
+            $chunks = [];
             
             if (empty($chunk_results)) {
                 throw new Exception('All chunks failed to process');
@@ -316,9 +311,21 @@ class MenuMatic_OpenAI_API {
             
             return $result;
             
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             error_log('MenuMatic: Exception in process_menu_with_chunking: ' . $e->getMessage());
             return new WP_Error('chunking_error', $e->getMessage());
+        } finally {
+            $this->cleanup_chunks($chunks);
+        }
+    }
+
+    private function cleanup_chunks($chunks) {
+        if (is_array($chunks)) {
+            foreach ($chunks as $path) {
+                if (is_string($path) && is_file($path)) {
+                    @unlink($path);
+                }
+            }
         }
     }
     
@@ -383,6 +390,9 @@ class MenuMatic_OpenAI_API {
      * Create overlapping image chunks for large menus with memory-efficient processing
      */
     private function create_image_chunks($image_path) {
+        $chunks = [];
+        $source_image = null;
+        $completed = false;
         try {
             $image_info = getimagesize($image_path);
             if (!$image_info) {
@@ -393,24 +403,17 @@ class MenuMatic_OpenAI_API {
             $height = $image_info[1];
             $mime_type = $image_info['mime'];
             
-            // Check memory requirements and increase if needed
+            // Do not silently exceed the hosting process memory budget. Include
+            // current WordPress allocations and a conservative GD allowance.
             $memory_needed = $this->estimate_memory_needed($width, $height);
-            $current_memory = $this->get_memory_limit();
-            
-            if ($memory_needed > $current_memory) {
-                error_log('MenuMatic: Image requires ' . round($memory_needed / 1024 / 1024) . 'MB memory, current limit is ' . round($current_memory / 1024 / 1024) . 'MB');
-                
-                // Try to increase memory limit
-                $new_memory_limit = max(512, ceil($memory_needed / 1024 / 1024) + 128) . 'M';
-                if (ini_set('memory_limit', $new_memory_limit)) {
-                    error_log('MenuMatic: Successfully increased memory limit to ' . $new_memory_limit);
-                } else {
-                    error_log('MenuMatic: Failed to increase memory limit, using alternative chunking method');
-                    return $this->create_image_chunks_alternative($image_path);
-                }
+            $available = $this->get_memory_limit() - memory_get_usage(true);
+            if ($memory_needed > $available) {
+                return new WP_Error('memory_error', 'Image dimensions exceed available PHP memory. Use a smaller image or increase the configured PHP memory limit.');
             }
-            
-            $chunks = [];
+            if (!extension_loaded('gd')) {
+                return new WP_Error('image_error', 'GD image processing is not available.');
+            }
+
             $upload_dir = wp_upload_dir();
             $temp_dir = $upload_dir['basedir'] . '/menumatic';
             
@@ -467,18 +470,22 @@ class MenuMatic_OpenAI_API {
                 }
             }
             
-            imagedestroy($source_image);
-            
             if (empty($chunks)) {
                 return new WP_Error('chunking_error', 'No valid chunks created');
             }
             
             error_log('MenuMatic: Successfully created ' . count($chunks) . ' image chunks');
+            $completed = true;
             return $chunks;
             
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             error_log('MenuMatic: Exception in create_image_chunks: ' . $e->getMessage());
             return new WP_Error('chunking_error', $e->getMessage());
+        } finally {
+            $source_image = null;
+            if (!$completed) {
+                $this->cleanup_chunks($chunks);
+            }
         }
     }
     
@@ -486,9 +493,9 @@ class MenuMatic_OpenAI_API {
      * Estimate memory needed for image processing
      */
     private function estimate_memory_needed($width, $height) {
-        // Each pixel uses 4 bytes (RGBA), plus overhead
+        // Allow six bytes per source pixel for decoded RGBA and allocation overhead.
         // We need memory for: original image + chunk + temporary operations
-        $pixel_memory = $width * $height * 4;
+        $pixel_memory = $width * $height * 6;
         $chunk_memory = 2000 * 2000 * 4; // Maximum chunk size
         $overhead = 50 * 1024 * 1024; // 50MB overhead
         
@@ -505,7 +512,7 @@ class MenuMatic_OpenAI_API {
         }
         
         $unit = strtolower(substr($memory_limit, -1));
-        $memory_limit = (int) substr($memory_limit, 0, -1);
+        $memory_limit = (int) $memory_limit;
         
         switch ($unit) {
             case 'g':
@@ -556,6 +563,9 @@ class MenuMatic_OpenAI_API {
      * Create a single chunk with memory monitoring
      */
     private function create_single_chunk($source_image, $x, $y, $width, $height, $mime_type, $temp_dir, $chunk_index) {
+        $chunk_image = null;
+        $chunk_path = null;
+        $completed = false;
         try {
             // Create chunk image
             $chunk_image = imagecreatetruecolor($width, $height);
@@ -573,7 +583,6 @@ class MenuMatic_OpenAI_API {
             
             // Copy portion of original image to chunk
             if (!imagecopy($chunk_image, $source_image, 0, 0, $x, $y, $width, $height)) {
-                imagedestroy($chunk_image);
                 return new WP_Error('chunk_error', 'Failed to copy image data to chunk');
             }
             
@@ -582,18 +591,19 @@ class MenuMatic_OpenAI_API {
             $chunk_path = $temp_dir . '/' . $chunk_filename;
             
             if (imagejpeg($chunk_image, $chunk_path, 85)) { // Reduced quality to save memory
-                imagedestroy($chunk_image);
+                $completed = true;
                 return $chunk_path;
             } else {
-                imagedestroy($chunk_image);
                 return new WP_Error('chunk_error', 'Failed to save chunk file');
             }
             
-        } catch (Exception $e) {
-            if (isset($chunk_image)) {
-                imagedestroy($chunk_image);
-            }
+        } catch (Throwable $e) {
             return new WP_Error('chunk_error', 'Exception creating chunk: ' . $e->getMessage());
+        } finally {
+            $chunk_image = null;
+            if (!$completed && $chunk_path !== null) {
+                $this->cleanup_chunks([$chunk_path]);
+            }
         }
     }
     
@@ -917,12 +927,18 @@ class MenuMatic_OpenAI_API {
             return new WP_Error('api_error', 'Image file not found: ' . $image_path);
         }
 
+        // JSON and base64 encoding require several copies of the compressed bytes.
+        $file_size = filesize($image_path);
+        if ($file_size === false || $file_size * 7 + 16 * 1024 * 1024 > $this->get_memory_limit() - memory_get_usage(true)) {
+            return new WP_Error('memory_error', 'Insufficient PHP memory available to encode this image. Use a smaller file.');
+        }
         $image_data = file_get_contents($image_path);
         if ($image_data === false) {
             return new WP_Error('api_error', 'Could not read image file.');
         }
 
         $base64_image = base64_encode($image_data);
+        unset($image_data);
         $mime_type = function_exists('mime_content_type') ? mime_content_type($image_path) : 'image/jpeg';
         if (!$mime_type) {
             $mime_type = 'image/jpeg';
@@ -995,6 +1011,7 @@ class MenuMatic_OpenAI_API {
         }
 
         $body = wp_json_encode($request_data);
+        unset($request_data, $base64_image);
         if (!$body) {
             return new WP_Error('api_error', 'Failed to encode request body.');
         }

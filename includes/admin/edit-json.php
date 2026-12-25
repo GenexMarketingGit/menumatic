@@ -429,7 +429,7 @@ jQuery(document).ready(function($) {
                 </div>
             </div>
         `;
-        $('#visual-menu-editor').append(sectionHtml);
+        $('#visual-menu-editor').append(sectionHtml.trim());
         initializeDragAndDrop();
         markAsChanged();
     });
@@ -494,7 +494,7 @@ jQuery(document).ready(function($) {
                 </div>
             </div>
         `;
-        $grid.append(itemHtml);
+        $grid.append(itemHtml.trim());
         markAsChanged();
     });
     
@@ -521,7 +521,7 @@ jQuery(document).ready(function($) {
                 <button type="button" class="remove-price-option" title="<?php esc_attr_e('Remove price option', 'menumatic'); ?>">&times;</button>
             </div>
         `;
-        $(this).closest('.item-price-options-editor').find('.price-options-list').append(rowHtml);
+        $(this).closest('.item-price-options-editor').find('.price-options-list').append(rowHtml.trim());
         markAsChanged();
     });
 
@@ -563,7 +563,7 @@ jQuery(document).ready(function($) {
                 <button type="button" class="button button-small remove-other-content"><?php _e('Remove', 'menumatic'); ?></button>
             </div>
         `;
-        $('#other-content-section').append(contentHtml);
+        $('#other-content-section').append(contentHtml.trim());
         markAsChanged();
     });
     
@@ -646,7 +646,7 @@ jQuery(document).ready(function($) {
                     $menuItem.find('.item-image-preview').remove();
                     
                     // Add new preview
-                    $menuItem.find('.item-image-section').prepend(imageHtml);
+                    $menuItem.find('.item-image-section').prepend(imageHtml.trim());
                     $uploadSection.addClass('has-image');
                     
                     markAsChanged();
@@ -700,16 +700,16 @@ jQuery(document).ready(function($) {
         let draggedSection = null;
         
         // Event listeners for sections
-        $(document).off('dragstart.sections dragover.sections drop.sections dragend.sections');
+        $(document).off('.menumaticSections');
         
-        $(document).on('dragstart.sections', '.menu-section', function(e) {
+        $(document).on('dragstart.menumaticSections', '.menu-section', function(e) {
             draggedSection = this;
             $(this).addClass('dragging');
             e.originalEvent.dataTransfer.effectAllowed = 'move';
             e.originalEvent.dataTransfer.setData('text/html', this.outerHTML);
         });
         
-        $(document).on('dragover.sections', '.menu-section', function(e) {
+        $(document).on('dragover.menumaticSections', '.menu-section', function(e) {
             e.preventDefault();
             e.originalEvent.dataTransfer.dropEffect = 'move';
             
@@ -725,11 +725,11 @@ jQuery(document).ready(function($) {
             }
         });
         
-        $(document).on('dragleave.sections', '.menu-section', function(e) {
+        $(document).on('dragleave.menumaticSections', '.menu-section', function(e) {
             $(this).removeClass('drag-over-top drag-over-bottom');
         });
         
-        $(document).on('drop.sections', '.menu-section', function(e) {
+        $(document).on('drop.menumaticSections', '.menu-section', function(e) {
             e.preventDefault();
             $(this).removeClass('drag-over-top drag-over-bottom');
             
@@ -746,7 +746,7 @@ jQuery(document).ready(function($) {
             }
         });
         
-        $(document).on('dragend.sections', '.menu-section', function(e) {
+        $(document).on('dragend.menumaticSections', '.menu-section', function(e) {
             $(this).removeClass('dragging');
             $('.menu-section').removeClass('drag-over-top drag-over-bottom');
             draggedSection = null;
@@ -757,16 +757,16 @@ jQuery(document).ready(function($) {
         let draggedItem = null;
         
         // Event listeners for items
-        $(document).off('dragstart.items dragover.items drop.items dragend.items');
+        $(document).off('.menumaticItems');
         
-        $(document).on('dragstart.items', '.menu-item', function(e) {
+        $(document).on('dragstart.menumaticItems', '.menu-item', function(e) {
             draggedItem = this;
             $(this).addClass('dragging');
             e.originalEvent.dataTransfer.effectAllowed = 'move';
             e.originalEvent.dataTransfer.setData('text/html', this.outerHTML);
         });
         
-        $(document).on('dragover.items', '.menu-item', function(e) {
+        $(document).on('dragover.menumaticItems', '.menu-item', function(e) {
             e.preventDefault();
             e.originalEvent.dataTransfer.dropEffect = 'move';
             
@@ -786,11 +786,11 @@ jQuery(document).ready(function($) {
             }
         });
         
-        $(document).on('dragleave.items', '.menu-item', function(e) {
+        $(document).on('dragleave.menumaticItems', '.menu-item', function(e) {
             $(this).removeClass('drag-over-top drag-over-bottom');
         });
         
-        $(document).on('drop.items', '.menu-item', function(e) {
+        $(document).on('drop.menumaticItems', '.menu-item', function(e) {
             e.preventDefault();
             $(this).removeClass('drag-over-top drag-over-bottom');
             
@@ -811,7 +811,7 @@ jQuery(document).ready(function($) {
             }
         });
         
-        $(document).on('dragend.items', '.menu-item', function(e) {
+        $(document).on('dragend.menumaticItems', '.menu-item', function(e) {
             $(this).removeClass('dragging');
             $('.menu-item').removeClass('drag-over-top drag-over-bottom');
             draggedItem = null;
@@ -822,9 +822,9 @@ jQuery(document).ready(function($) {
         let draggedContent = null;
         
         // Event listeners for other content
-        $(document).off('dragstart.content dragover.content drop.content dragend.content dragover.maindrop drop.maindrop');
+        $(document).off('.menumaticContent .menumaticMainDrop .menumaticInline');
         
-        $(document).on('dragstart.content', '.other-content-item', function(e) {
+        $(document).on('dragstart.menumaticContent', '.other-content-item', function(e) {
             draggedContent = this;
             $(this).addClass('dragging');
             e.originalEvent.dataTransfer.effectAllowed = 'move';
@@ -833,7 +833,7 @@ jQuery(document).ready(function($) {
         });
         
         // Sidebar reordering (existing functionality)
-        $(document).on('dragover.content', '.other-content-item', function(e) {
+        $(document).on('dragover.menumaticContent', '.other-content-item', function(e) {
             e.preventDefault();
             e.originalEvent.dataTransfer.dropEffect = 'move';
             
@@ -849,11 +849,11 @@ jQuery(document).ready(function($) {
             }
         });
         
-        $(document).on('dragleave.content', '.other-content-item', function(e) {
+        $(document).on('dragleave.menumaticContent', '.other-content-item', function(e) {
             $(this).removeClass('drag-over-top drag-over-bottom');
         });
         
-        $(document).on('drop.content', '.other-content-item', function(e) {
+        $(document).on('drop.menumaticContent', '.other-content-item', function(e) {
             e.preventDefault();
             $(this).removeClass('drag-over-top drag-over-bottom');
             
@@ -871,7 +871,7 @@ jQuery(document).ready(function($) {
         });
         
         // Main editor drop zone for cross-container dragging
-        $(document).on('dragover.maindrop', '#visual-menu-editor', function(e) {
+        $(document).on('dragover.menumaticMainDrop', '#visual-menu-editor', function(e) {
             e.preventDefault();
             
             // Only allow other content items
@@ -906,14 +906,14 @@ jQuery(document).ready(function($) {
             }
         });
         
-        $(document).on('dragleave.maindrop', '#visual-menu-editor', function(e) {
+        $(document).on('dragleave.menumaticMainDrop', '#visual-menu-editor', function(e) {
             // Only clear if we're actually leaving the main editor
             if (!$(this)[0].contains(e.relatedTarget)) {
                 $(this).find('.menu-section').removeClass('content-drop-before content-drop-after');
             }
         });
         
-        $(document).on('drop.maindrop', '#visual-menu-editor', function(e) {
+        $(document).on('drop.menumaticMainDrop', '#visual-menu-editor', function(e) {
             e.preventDefault();
             
             if (e.originalEvent.dataTransfer.getData('text/content-type') === 'other-content' && draggedContent) {
@@ -954,13 +954,14 @@ jQuery(document).ready(function($) {
                     `;
                     
                     if (insertPosition === 'before') {
-                        $(closestSection).before(inlineContentHtml);
+                        $(closestSection).before(inlineContentHtml.trim());
                     } else {
-                        $(closestSection).after(inlineContentHtml);
+                        $(closestSection).after(inlineContentHtml.trim());
                     }
                     
                     // Remove from sidebar
                     $draggedContent.remove();
+                    draggedContent = null;
                     markAsChanged();
                 }
                 
@@ -969,7 +970,7 @@ jQuery(document).ready(function($) {
             }
         });
         
-        $(document).on('dragend.content', '.other-content-item', function(e) {
+        $(document).on('dragend.menumaticContent', '.other-content-item', function(e) {
             $(this).removeClass('dragging');
             $('.other-content-item').removeClass('drag-over-top drag-over-bottom');
             $('#visual-menu-editor .menu-section').removeClass('content-drop-before content-drop-after');
@@ -977,7 +978,7 @@ jQuery(document).ready(function($) {
         });
         
         // Handle removal of inline content (move back to sidebar)
-        $(document).on('click', '.remove-inline-content', function() {
+        $(document).on('click.menumaticInline', '#visual-menu-editor .remove-inline-content', function() {
             const $inlineContent = $(this).closest('.inline-other-content');
             const contentType = $inlineContent.data('content-type');
             const contentText = $inlineContent.find('.inline-content-text').text();
@@ -1002,27 +1003,27 @@ jQuery(document).ready(function($) {
                 </div>
             `;
             
-            $('#other-content-section').append(sidebarContentHtml);
+            $('#other-content-section').append(sidebarContentHtml.trim());
             $inlineContent.remove();
             markAsChanged();
         });
         
         // Make inline content draggable back to sidebar
-        $(document).on('dragstart', '.inline-other-content', function(e) {
+        $(document).on('dragstart.menumaticInline', '#visual-menu-editor .inline-other-content', function(e) {
             draggedContent = this;
             $(this).addClass('dragging');
             e.originalEvent.dataTransfer.effectAllowed = 'move';
             e.originalEvent.dataTransfer.setData('text/content-type', 'inline-content');
         });
         
-        $(document).on('dragover', '#other-content-section', function(e) {
+        $(document).on('dragover.menumaticInline', '#other-content-section', function(e) {
             if (e.originalEvent.dataTransfer.getData('text/content-type') === 'inline-content') {
                 e.preventDefault();
                 e.originalEvent.dataTransfer.dropEffect = 'move';
             }
         });
         
-        $(document).on('drop', '#other-content-section', function(e) {
+        $(document).on('drop.menumaticInline', '#other-content-section', function(e) {
             if (e.originalEvent.dataTransfer.getData('text/content-type') === 'inline-content' && draggedContent) {
                 e.preventDefault();
                 
@@ -1050,10 +1051,15 @@ jQuery(document).ready(function($) {
                     </div>
                 `;
                 
-                $(this).append(sidebarContentHtml);
+                $(this).append(sidebarContentHtml.trim());
                 $draggedContent.remove();
+                    draggedContent = null;
                 markAsChanged();
             }
+        });
+        $(document).on('dragend.menumaticInline', '#visual-menu-editor .inline-other-content', function() {
+            $(this).removeClass('dragging');
+            draggedContent = null;
         });
     }
     

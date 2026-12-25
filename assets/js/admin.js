@@ -223,6 +223,14 @@ jQuery(document).ready(function($) {
     function processWithAI(filePath, uploadId) {
         console.log('MenuMatic: Starting AI processing for file:', filePath, 'Upload ID:', uploadId);
         
+        var progressInterval = null;
+        var progressTimeout = null;
+        function stopProgress() {
+            if (progressInterval !== null) clearInterval(progressInterval);
+            if (progressTimeout !== null) clearTimeout(progressTimeout);
+            progressInterval = progressTimeout = null;
+        }
+
         // Start the processing
         updateProgress(60, 'Analyzing menu image...');
         
@@ -242,6 +250,7 @@ jQuery(document).ready(function($) {
             },
             timeout: 180000, // 3 minutes timeout for large menu processing
             success: function(response) {
+                stopProgress();
                 console.log('MenuMatic: AI processing response:', response);
                 if (response.success) {
                     updateProgress(100, 'Processing complete!');
@@ -286,6 +295,7 @@ jQuery(document).ready(function($) {
                 }
             },
             error: function(xhr, status, error) {
+                stopProgress();
                 console.error('MenuMatic: AI processing AJAX error:', {
                     status: status,
                     error: error,
@@ -304,7 +314,7 @@ jQuery(document).ready(function($) {
         });
         
         // Simulate progress for better UX
-        var progressInterval = setInterval(function() {
+        progressInterval = setInterval(function() {
             var currentProgress = parseInt($('#progress-text').text());
             if (currentProgress < 90) {
                 var messages = [
@@ -321,9 +331,7 @@ jQuery(document).ready(function($) {
         }, 3000);
         
         // Clear interval when done
-        setTimeout(function() {
-            clearInterval(progressInterval);
-        }, 60000);
+        progressTimeout = setTimeout(stopProgress, 60000);
     }
     
     // Update progress

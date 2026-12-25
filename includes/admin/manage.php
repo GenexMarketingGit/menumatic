@@ -18,7 +18,7 @@ if ($action === 'delete' && $menu_id && wp_verify_nonce($_GET['nonce'], 'delete_
 }
 
 // Get menus
-$menus = $wpdb->get_results("SELECT * FROM $table_name WHERE status = 'active' ORDER BY created_at DESC");
+$menus = $wpdb->get_results("SELECT id, title, created_at FROM $table_name WHERE status = 'active' ORDER BY created_at DESC");
 ?>
 
 <div class="wrap menumatic-manage">
