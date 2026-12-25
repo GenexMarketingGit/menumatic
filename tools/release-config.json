@@ -1,0 +1,11 @@
+{
+  "slug": "menumatic",
+  "main": "menumatic.php",
+  "repo": "GenexMarketingGit/menumatic",
+  "roots": [
+    "menumatic.php",
+    "README.md",
+    "assets",
+    "includes"
+  ]
+}
